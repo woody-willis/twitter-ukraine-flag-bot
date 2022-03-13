@@ -141,8 +141,8 @@ function checkRetweets() {
           var name = 'temp-'+tweet.id;
           var opacity = 60;
           var flagPath = "flags/ukraine.png";
-          if (!Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname).includes('png')) {
-            console.log('Serious Error! Avatar URL returned ' + Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname));
+          if (Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname).includes('xml')) {
+            console.log('Serious Error! Avatar URL returned xml.');
           } else {
             download(tweet.user.profile_image_url_https.replace("_normal", ""), name+'.png', function(){
                 Jimp.read(name+'.png', (err, pfp) => {
@@ -221,13 +221,17 @@ function randomPerson() {
           var name = 'temp-'+tweet.id;
           var opacity = 60;
           var flagPath = "flags/ukraine.png";
-            download(tweet.user.profile_image_url, name+'.png', function(){
+          if (Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname).includes('xml')) {
+            console.log('Serious Error! Avatar URL returned xml.');
+            randomPerson();
+          } else {
+            download(tweet.user.profile_image_url_https.replace("_normal", ""), name+'.png', function(){
                 Jimp.read(name+'.png', (err, pfp) => {
                     if (err) throw err;
                     Jimp.read(flagPath, (err, flag) => {
                         if (err) throw err;
                     pfp
-                      .resize(128, 128) // resize
+                      .resize(400, 400) // resize
                       .composite(flag, 0, 0, {
                         mode: Jimp.BLEND_SOURCE_OVER,
                         opacityDest: 1,
@@ -238,7 +242,7 @@ function randomPerson() {
                   });
                   setTimeout(function(){
                     var b64content = fs.readFileSync('./' + name + '.png', { encoding: 'base64' })
-            
+                  
                 // first we must post the media to Twitter
                 T.post('media/upload', { media_data: b64content }, function (err, data, response) {
                   // now we can assign alt text to the media, for use by screen readers and
@@ -246,29 +250,31 @@ function randomPerson() {
                   var mediaIdStr = data.media_id_string
                   var altText = "User Avatar"
                   var meta_params = { media_id: mediaIdStr, alt_text: { text: altText } }
-            
+                
                   T.post('media/metadata/create', meta_params, function (err, data, response) {
                     if (!err) {
                       // now we can reference the media and post a tweet (media will attach to the tweet)
                       var nameID = tweet.id_str;
                       var name = tweet.user.screen_name;
-                      var params = {in_reply_to_status_id: nameID, status: 'Free Ukraine Avatar! ' + ' @' + name, media_ids: [mediaIdStr] };
+                      var params = {in_reply_to_status_id: nameID, status: getRandomMessage(name), media_ids: [mediaIdStr] };
                               
                       T.post('statuses/update', params, function(err, data, response) {
                         if (err) throw err;
-    
-                        fs.appendFileSync('UsersDone.txt', nameID);
-                        console.log('Woohoo! Spread the love to ' + tweet.user.name);
-                        setTimeout(function () {
-                          randomPerson();
-                        }, 1200000);
+                      
+                        fs.appendFileSync('UsersDone.txt', nameID + '\n');
+                        console.log('Sent Tweet, liking...');
+                        T.post('favorites/create', { id: data.id }, function (err, data, resp) {
+                          console.log('Done');
+                          console.log('Woohoo! Spread the love to ' + tweet.user.name + '!');
+                        });
                       });
                     }
                   })
                 })
-                  }, 200);
+                  }, 1000);
                   delete_image(name);
             });
+          }
             
         } else {
           randomPerson();
