@@ -2,6 +2,8 @@ const Twit = require('twit');
 var Jimp = require('jimp');
 var fs = require('fs');
 var request = require('request');
+var Url = require('url');
+var Path = require('path');
 
 var download = function(uri, filename, callback){
   request.head(uri, function(err, res, body){
@@ -139,6 +141,9 @@ function checkRetweets() {
           var name = 'temp-'+tweet.id;
           var opacity = 60;
           var flagPath = "flags/ukraine.png";
+          if (!Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname).includes('png')) {
+            console.log('Serious Error! Avatar URL returned ' + Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname));
+          } else {
             download(tweet.user.profile_image_url_https.replace("_normal", ""), name+'.png', function(){
                 Jimp.read(name+'.png', (err, pfp) => {
                     if (err) throw err;
@@ -184,6 +189,7 @@ function checkRetweets() {
                   }, 200);
                   delete_image(name);
             });
+          }
             
         } else {
           console.log('None Found')
