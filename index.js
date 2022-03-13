@@ -217,7 +217,7 @@ function randomPerson() {
         
         usersDone = data;
         if ( ! usersDone.includes(tweet.id_str)) {
-          console.log('User has not been done before. ID: ' + tweet.id);
+          console.log('User has not been done before. User ID: ' + tweet.user.id + '; Tweet ID: ' + tweet.id);
           var name = 'temp-'+tweet.id;
           var opacity = 60;
           var flagPath = "flags/ukraine.png";
@@ -258,7 +258,7 @@ function randomPerson() {
                         if (err) throw err;
     
                         fs.appendFileSync('UsersDone.txt', nameID);
-                        console.log('Woohoo! Spread the love to ' + tweet.id);
+                        console.log('Woohoo! Spread the love to ' + tweet.user.name);
                         setTimeout(function () {
                           randomPerson();
                         }, 1200000);
