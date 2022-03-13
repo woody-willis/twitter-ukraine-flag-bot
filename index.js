@@ -202,9 +202,9 @@ function randomPerson() {
       setTimeout(function () {
         randomPerson();
       }, 1200000);
-    };
-    var tweet = data[0];
-  console.log('New Tweet: ' + tweet.id);
+    }
+    var tweet = data.statuses[0];
+    console.log('New Tweet: ' + tweet.id);
       var usersDone = '';
       fs.readFile('UsersDone.txt', 'utf8', function(err, data) {
         if (err) throw err;
