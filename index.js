@@ -42,7 +42,10 @@ const stream = T.stream('statuses/filter', { track: 'Ukraine', language: 'en'});
 
 stream.on('connected', tweet => {
     console.log("Logged in successfully!");
-    spreadTheSupport();
+    checkRetweets();
+    setTimeout(function () {
+      randomPerson();
+    }, 10000);
 });
 
 // stream.on('tweet', tweet => {
@@ -107,13 +110,13 @@ stream.on('connected', tweet => {
 //     });
 // });
 
-function spreadTheSupport() {
+function checkRetweets() {
   console.log('Checking for new retweets...');
   T.get('statuses/retweets/:id', { id: '1502626426842931201', count: 1 }, function (err, data, response) {
     if (err) {
       console.log('Error Message: ' + err.message);
       setTimeout(function () {
-        spreadTheSupport();
+        checkRetweets();
       }, 60000);
       return;
     }
@@ -122,7 +125,7 @@ function spreadTheSupport() {
       if (tweet['id'] == null) {
         console.log('None Found.');
         setTimeout(function () {
-          spreadTheSupport();
+          checkRetweets();
         }, 60000);
         return;
       }
@@ -189,7 +192,82 @@ function spreadTheSupport() {
     }
     }); 
     setTimeout(function () {
-      spreadTheSupport();
+      checkRetweets();
     }, 20000);
 }
 
+function randomPerson() {
+  T.get('search/tweets', { q: 'Ukraine since:2011-07-11', count: 1 }, function(err, data, response) {
+    if (err) {
+      setTimeout(function () {
+        randomPerson();
+      }, 1200000);
+    };
+    var tweet = data[0];
+  console.log('New Tweet: ' + tweet.id);
+      var usersDone = '';
+      fs.readFile('UsersDone.txt', 'utf8', function(err, data) {
+        if (err) throw err;
+        
+        usersDone = data;
+        if ( ! usersDone.includes(tweet.id_str)) {
+          console.log('User has not been done before. ID: ' + tweet.id);
+          var name = 'temp-'+tweet.id;
+          var opacity = 60;
+          var flagPath = "flags/ukraine.png";
+            download(tweet.user.profile_image_url, name+'.png', function(){
+                Jimp.read(name+'.png', (err, pfp) => {
+                    if (err) throw err;
+                    Jimp.read(flagPath, (err, flag) => {
+                        if (err) throw err;
+                    pfp
+                      .resize(128, 128) // resize
+                      .composite(flag, 0, 0, {
+                        mode: Jimp.BLEND_SOURCE_OVER,
+                        opacityDest: 1,
+                        opacitySource: opacity / 100
+                     })
+                      .write(name+'.png'); // save
+                    });
+                  });
+                  setTimeout(function(){
+                    var b64content = fs.readFileSync('./' + name + '.png', { encoding: 'base64' })
+            
+                // first we must post the media to Twitter
+                T.post('media/upload', { media_data: b64content }, function (err, data, response) {
+                  // now we can assign alt text to the media, for use by screen readers and
+                  // other text-based presentations and interpreters
+                  var mediaIdStr = data.media_id_string
+                  var altText = "User Avatar"
+                  var meta_params = { media_id: mediaIdStr, alt_text: { text: altText } }
+            
+                  T.post('media/metadata/create', meta_params, function (err, data, response) {
+                    if (!err) {
+                      // now we can reference the media and post a tweet (media will attach to the tweet)
+                      var nameID = tweet.id_str;
+                      var name = tweet.user.screen_name;
+                      var params = {in_reply_to_status_id: nameID, status: 'Free Ukraine Avatar! ' + ' @' + name, media_ids: [mediaIdStr] };
+                              
+                      T.post('statuses/update', params, function(err, data, response) {
+                        if (err) throw err;
+    
+                        fs.appendFileSync('UsersDone.txt', nameID);
+                        console.log('Woohoo! Spread the love to ' + tweet.id);
+                        setTimeout(function () {
+                          randomPerson();
+                        }, 1200000);
+                      });
+                    }
+                  })
+                })
+                  }, 200);
+                  delete_image(name);
+            });
+            
+        } else {
+          randomPerson();
+          return;
+        }
+      });
+    });
+}
