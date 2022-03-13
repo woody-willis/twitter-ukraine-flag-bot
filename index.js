@@ -181,7 +181,12 @@ function checkRetweets() {
                         if (err) throw err;
                       
                         fs.appendFileSync('UsersDone.txt', nameID + '\n');
-                        console.log('Woohoo! Spread the love to ' + tweet.user.name + '!');
+                        console.log('Sent Tweet, liking...');
+                        T.post('favorites/create', { id: data.id }, function (err, data, resp) {
+                          if (err) throw err;
+                          console.log('Done');
+                          console.log('Woohoo! Spread the love to ' + tweet.user.name + '!');
+                        });
                       });
                     }
                   })
