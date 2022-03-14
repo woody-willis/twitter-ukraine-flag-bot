@@ -5,6 +5,10 @@ var request = require('request');
 var Url = require('url');
 var Path = require('path');
 
+process.on('uncaughtException', function (err) {
+  console.log('Caught exception: ', err);
+});
+
 var download = function(uri, filename, callback){
   request.head(uri, function(err, res, body){
       if (err) throw err;
