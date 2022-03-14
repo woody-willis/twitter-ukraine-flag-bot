@@ -226,7 +226,7 @@ function randomPerson() {
     if (err) {
       setTimeout(function () {
         randomPerson();
-      }, 600000);
+      }, 1200000);
     }
     var tweet = data.statuses[0];
     console.log('New Tweet: ' + tweet.id);
@@ -287,7 +287,7 @@ function randomPerson() {
                           console.log('Woohoo! Spread the love to ' + tweet.user.name + '!');
                           setTimeout(function () {
                             randomPerson();
-                          }, 600000);
+                          }, 1200000);
                         });
                       });
                     }
