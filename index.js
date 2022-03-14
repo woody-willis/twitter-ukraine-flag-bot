@@ -144,8 +144,23 @@ function checkRetweets() {
           if (Path.extname(Url.parse(tweet.user.profile_image_url_https).pathname).includes('xml')) {
             console.log('Serious Error! Avatar URL returned xml.');
           } else {
-            download(tweet.user.profile_image_url_https.replace("_normal", ""), name+'.png', function(){
-                Jimp.read(name+'.png', (err, pfp) => {
+            download(tweet.user.profile_image_url_https.replace("_normal", ""), name+'-orig.png', function(){
+                Jimp.read(name+'-orig.png', (err, pfp) => {
+                    if (err) throw err;
+                    Jimp.read(flagPath, (err, flag) => {
+                        if (err) throw err;
+                    pfp
+                      .resize(400, 400) // resize
+                      .composite(flag, 0, 0, {
+                        mode: Jimp.BLEND_SOURCE_OVER,
+                        opacityDest: 1,
+                        opacitySource: opacity / 100
+                     })
+                      .write(name+'.png'); // save
+                    });
+                  });
+                  // Run a second time
+                  Jimp.read(name+'-orig.png', (err, pfp) => {
                     if (err) throw err;
                     Jimp.read(flagPath, (err, flag) => {
                         if (err) throw err;
@@ -191,7 +206,7 @@ function checkRetweets() {
                     }
                   })
                 })
-                  }, 200);
+                  }, 1000);
                   delete_image(name);
             });
           }
